@@ -1,0 +1,2621 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bức Tranh Chưa Vẽ Xong — gửi Beo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif:ital,wght@0,400;0,500;0,600;1,400&family=Be+Vietnam+Pro:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+      :root {
+        --paper: #f1e9d8;
+        --paper-deep: #e7dabf;
+        --paper-line: #d9c9a6;
+        --ink: #262220;
+        --ink-soft: #4a423a;
+        --ink-faint: #8c8175;
+        --smoke: #7c8683;
+        --smoke-soft: #abb2a9;
+        --seal: #a63a32;
+        --seal-deep: #7e2b25;
+        --peach: #e3a8a0;
+        --gold: #ad8a54;
+        --night: #22262e;
+        --night-paper: #efe6d2;
+        --night-line: #3a4048;
+
+        --display: "Cormorant Garamond", "Noto Serif", serif;
+        --serif: "Noto Serif", Georgia, serif;
+        --ui: "Be Vietnam Pro", -apple-system, sans-serif;
+
+        --panel-pad: clamp(28px, 6vw, 96px);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink-soft);
+        font-family: var(--serif);
+        font-size: 17px;
+        line-height: 1.7;
+        -webkit-font-smoothing: antialiased;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        * {
+          animation-duration: 0.001ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.001ms !important;
+        }
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-family: var(--display);
+        font-weight: 500;
+        color: var(--ink);
+        margin: 0;
+      }
+      a {
+        color: inherit;
+      }
+      button,
+      input,
+      textarea {
+        font-family: var(--ui);
+      }
+
+      /* ---------- texture + ink-bloom cursor layer ---------- */
+      #ink-bloom-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 40;
+        mix-blend-mode: multiply;
+      }
+      .grain {
+        position: fixed;
+        inset: 0;
+        z-index: 39;
+        pointer-events: none;
+        opacity: 0.05;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+
+      /* ---------- side nav ---------- */
+      .scroll-nav {
+        position: fixed;
+        left: 22px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0;
+      }
+      .scroll-nav a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        padding: 9px 0;
+        position: relative;
+      }
+      .scroll-nav .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--ink-faint);
+        transition:
+          background 0.3s,
+          transform 0.3s;
+        flex-shrink: 0;
+      }
+      .scroll-nav a.active .dot {
+        background: var(--seal);
+        transform: scale(1.5);
+      }
+      .scroll-nav .stem {
+        position: absolute;
+        left: 3px;
+        top: 16px;
+        width: 1px;
+        height: 22px;
+        background: var(--paper-line);
+      }
+      .scroll-nav a:last-child .stem {
+        display: none;
+      }
+      .scroll-nav .label {
+        font-family: var(--ui);
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        color: var(--ink-soft);
+        opacity: 0;
+        transform: translateX(-6px);
+        transition:
+          opacity 0.25s,
+          transform 0.25s;
+        white-space: nowrap;
+      }
+      .scroll-nav a:hover .label,
+      .scroll-nav a.active .label {
+        opacity: 1;
+        transform: translateX(0);
+      }
+      @media (max-width: 860px) {
+        .scroll-nav {
+          display: none;
+        }
+      }
+
+      /* ---------- panel base ---------- */
+      .panel {
+        position: relative;
+        padding: var(--panel-pad);
+        max-width: 1180px;
+        margin: 0 auto;
+        scroll-margin-top: 10px;
+      }
+      .panel__eyebrow {
+        font-family: var(--ui);
+        font-size: 12.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--seal);
+        margin: 0 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .panel__eyebrow::before {
+        content: "";
+        width: 26px;
+        height: 1px;
+        background: var(--seal);
+        display: inline-block;
+      }
+      .panel__heading {
+        font-size: clamp(32px, 4.4vw, 52px);
+        font-style: italic;
+        margin-bottom: 18px;
+      }
+      .panel__lede {
+        max-width: 46ch;
+        font-size: 17.5px;
+        color: var(--ink-soft);
+      }
+      .panel--dark .panel__lede {
+        color: var(--night-paper);
+        opacity: 0.82;
+      }
+
+      /* brush divider between panels */
+      .divider {
+        position: relative;
+        height: 46px;
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      .divider svg {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* ---------- hero ---------- */
+      .hero {
+        min-height: 100svh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        padding: var(--panel-pad);
+      }
+      .hero__mountains {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 46%;
+      }
+      .hero__mountains svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .hero__content {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        margin: 0 auto;
+      }
+      .hero__seal {
+        margin: 0 auto 28px;
+      }
+      .hero__title {
+        font-size: clamp(40px, 7.4vw, 84px);
+        font-style: italic;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        margin-bottom: 20px;
+      }
+      .hero__sub {
+        font-family: var(--serif);
+        font-style: italic;
+        color: var(--ink-soft);
+        max-width: 46ch;
+        margin: 0 auto;
+        font-size: 18px;
+      }
+      .hero__tag {
+        margin-top: 34px;
+        font-family: var(--ui);
+        font-size: 12.5px;
+        letter-spacing: 0.12em;
+        color: var(--ink-faint);
+        text-transform: uppercase;
+      }
+      .hero__scrollcue {
+        position: absolute;
+        bottom: 26px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        z-index: 2;
+        font-family: var(--ui);
+        font-size: 11.5px;
+        letter-spacing: 0.14em;
+        color: var(--ink-faint);
+        text-transform: uppercase;
+      }
+      .hero__scrollcue span.line {
+        width: 1px;
+        height: 34px;
+        background: linear-gradient(var(--ink-faint), transparent);
+        animation: dripline 2.2s ease-in-out infinite;
+      }
+      @keyframes dripline {
+        0% {
+          transform: scaleY(0.3);
+          transform-origin: top;
+        }
+        50% {
+          transform: scaleY(1);
+          transform-origin: top;
+        }
+        100% {
+          transform: scaleY(0.3);
+          transform-origin: bottom;
+        }
+      }
+
+      .petals {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      .whoami {
+        margin-top: 30px;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+      .whoami__q {
+        font-family: var(--ui);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: var(--ink-faint);
+        text-transform: uppercase;
+      }
+      .whoami__btns {
+        display: flex;
+        gap: 12px;
+      }
+      .whoami__btn {
+        font-family: var(--display);
+        font-style: italic;
+        font-size: 17px;
+        background: transparent;
+        border: 1px solid var(--ink-faint);
+        color: var(--ink);
+        padding: 8px 26px;
+        border-radius: 30px;
+        cursor: pointer;
+        transition: all 0.25s;
+      }
+      .whoami__btn:hover {
+        border-color: var(--seal);
+        color: var(--seal);
+      }
+      .whoami__btn.chosen {
+        background: var(--seal);
+        border-color: var(--seal);
+        color: var(--paper);
+      }
+      .whoami.done .whoami__btn:not(.chosen) {
+        opacity: 0.35;
+      }
+
+      .whoami-badge {
+        font-family: var(--ui);
+        font-size: 12px;
+        color: var(--ink-soft);
+        background: var(--paper);
+        border: 1px solid var(--paper-line);
+        border-radius: 30px;
+        padding: 7px 16px;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s;
+      }
+      .whoami-badge.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .whoami-badge:hover {
+        border-color: var(--seal);
+        color: var(--seal);
+      }
+
+      .corner-cluster {
+        position: fixed;
+        top: 18px;
+        right: 20px;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+      }
+      .presence-pill {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-family: var(--ui);
+        font-size: 11.5px;
+        color: var(--seal-deep);
+        background: var(--paper);
+        border: 1px solid var(--peach);
+        border-radius: 30px;
+        padding: 6px 14px;
+        opacity: 0;
+        transform: translateY(-4px);
+        pointer-events: none;
+        transition:
+          opacity 0.4s,
+          transform 0.4s;
+      }
+      .presence-pill.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .presence-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--seal);
+        animation: pulse-dot 1.8s ease-in-out infinite;
+        flex-shrink: 0;
+      }
+      @keyframes pulse-dot {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.4;
+          transform: scale(1.4);
+        }
+      }
+
+      .knock-btn {
+        font-family: var(--ui);
+        font-size: 11.5px;
+        color: var(--ink-soft);
+        letter-spacing: 0.03em;
+        background: var(--paper);
+        border: 1px solid var(--paper-line);
+        border-radius: 30px;
+        padding: 6px 14px;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.3s,
+          border-color 0.2s,
+          color 0.2s;
+      }
+      .knock-btn.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .knock-btn:hover {
+        border-color: var(--seal);
+        color: var(--seal);
+      }
+      .knock-btn:disabled {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+
+      .toast {
+        position: fixed;
+        top: 18px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-14px);
+        z-index: 70;
+        background: var(--ink);
+        color: var(--paper);
+        font-family: var(--ui);
+        font-size: 13px;
+        padding: 11px 22px;
+        border-radius: 3px;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.4s,
+          transform 0.4s;
+        max-width: 86vw;
+        text-align: center;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* ---------- reveal ---------- */
+      .reveal {
+        opacity: 0;
+        transform: translateY(22px);
+        transition:
+          opacity 0.9s ease,
+          transform 0.9s ease;
+      }
+      .reveal.in {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* ---------- dong tam (lotus) ---------- */
+      .dongtam__grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: clamp(24px, 5vw, 72px);
+        align-items: center;
+        margin-top: 40px;
+      }
+      @media (max-width: 680px) {
+        .dongtam__grid {
+          grid-template-columns: 1fr;
+          gap: 44px;
+        }
+      }
+      .lotus-frame {
+        aspect-ratio: 1/1;
+        max-width: 360px;
+        margin: 0 auto;
+        position: relative;
+      }
+      .lotus-frame svg {
+        width: 100%;
+        height: 100%;
+      }
+      .lotus-caption {
+        text-align: center;
+        margin-top: 14px;
+        font-family: var(--ui);
+        font-size: 13px;
+        letter-spacing: 0.06em;
+        color: var(--gold);
+        font-style: normal;
+      }
+
+      .card {
+        background: var(--paper-deep);
+        border: 1px solid var(--paper-line);
+        border-radius: 3px;
+        padding: 30px 32px;
+      }
+      .checkin-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-bottom: 22px;
+      }
+      .checkin-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        font-family: var(--ui);
+        font-size: 14px;
+        border-bottom: 1px dashed var(--paper-line);
+        padding-bottom: 10px;
+      }
+      .checkin-row .who {
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .checkin-row .when {
+        color: var(--ink-faint);
+      }
+
+      .btn {
+        font-family: var(--ui);
+        font-size: 14px;
+        letter-spacing: 0.03em;
+        font-weight: 500;
+        background: var(--seal);
+        color: var(--paper);
+        border: none;
+        padding: 13px 26px;
+        border-radius: 2px;
+        cursor: pointer;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+      }
+      .btn:hover {
+        background: var(--seal-deep);
+      }
+      .btn:active {
+        transform: scale(0.98);
+      }
+      .btn:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 3px;
+      }
+      .btn--ghost {
+        background: transparent;
+        color: var(--seal);
+        border: 1px solid var(--seal);
+      }
+      .btn--ghost:hover {
+        background: var(--seal);
+        color: var(--paper);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .field {
+        width: 100%;
+      }
+      .field label {
+        display: block;
+        font-family: var(--ui);
+        font-size: 12.5px;
+        letter-spacing: 0.05em;
+        color: var(--ink-faint);
+        margin-bottom: 7px;
+      }
+      .field textarea,
+      .field input {
+        width: 100%;
+        background: var(--paper);
+        border: 1px solid var(--paper-line);
+        border-radius: 2px;
+        padding: 12px 14px;
+        font-family: var(--serif);
+        font-size: 15px;
+        color: var(--ink);
+        resize: vertical;
+      }
+      .field textarea:focus,
+      .field input:focus {
+        outline: 2px solid var(--gold);
+        outline-offset: 1px;
+      }
+
+      /* ---------- hop thu (time capsule) ---------- */
+      .capsule-form {
+        display: grid;
+        grid-template-columns: 2fr 1fr auto;
+        gap: 16px;
+        align-items: end;
+        margin-top: 36px;
+      }
+      @media (max-width: 720px) {
+        .capsule-form {
+          grid-template-columns: 1fr;
+        }
+      }
+      .capsule-list {
+        margin-top: 46px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 20px;
+      }
+      .envelope {
+        border: 1px solid var(--paper-line);
+        background: var(--paper-deep);
+        padding: 22px;
+        min-height: 150px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .envelope__from {
+        font-family: var(--ui);
+        font-size: 11.5px;
+        letter-spacing: 0.06em;
+        color: var(--ink-faint);
+        text-transform: uppercase;
+      }
+      .envelope__msg {
+        font-family: var(--serif);
+        font-style: italic;
+        margin: 12px 0;
+        word-break: break-word;
+      }
+      .envelope__meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-family: var(--ui);
+        font-size: 12px;
+        color: var(--gold);
+      }
+      .envelope--sealed .envelope__msg {
+        filter: blur(5px);
+        user-select: none;
+      }
+      .empty-note {
+        font-family: var(--ui);
+        font-size: 13.5px;
+        color: var(--ink-faint);
+        font-style: italic;
+        margin-top: 30px;
+      }
+
+      /* ---------- moc thoi gian (timeline) ---------- */
+      .timeline-form {
+        display: grid;
+        grid-template-columns: auto 2fr auto;
+        gap: 16px;
+        align-items: end;
+        margin-top: 36px;
+      }
+      @media (max-width: 720px) {
+        .timeline-form {
+          grid-template-columns: 1fr;
+        }
+      }
+      .timeline-list {
+        margin-top: 50px;
+        position: relative;
+        padding-left: 26px;
+        border-left: 1px solid var(--paper-line);
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+      .timeline-item {
+        position: relative;
+      }
+      .timeline-item::before {
+        content: "";
+        position: absolute;
+        left: -31px;
+        top: 6px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--seal);
+        box-shadow: 0 0 0 3px var(--paper);
+      }
+      .timeline-date {
+        font-family: var(--ui);
+        font-size: 12px;
+        letter-spacing: 0.07em;
+        color: var(--gold);
+        text-transform: uppercase;
+        margin-bottom: 5px;
+      }
+      .timeline-msg {
+        font-family: var(--serif);
+        font-size: 16.5px;
+        color: var(--ink);
+      }
+      .timeline-author {
+        font-family: var(--ui);
+        font-size: 11.5px;
+        color: var(--ink-faint);
+        margin-top: 5px;
+      }
+
+      /* ---------- hoa dang (dark) ---------- */
+      .panel--dark {
+        background: var(--night);
+        color: var(--night-paper);
+        max-width: none;
+        padding-left: var(--panel-pad);
+        padding-right: var(--panel-pad);
+      }
+      .panel--dark .panel__heading {
+        color: var(--night-paper);
+      }
+      .panel--dark .field label {
+        color: var(--smoke-soft);
+      }
+      .panel--dark .field input,
+      .panel--dark .field textarea {
+        background: #1b1e24;
+        border-color: var(--night-line);
+        color: var(--night-paper);
+      }
+      .lantern-stage {
+        position: relative;
+        height: 420px;
+        margin-top: 30px;
+        border: 1px solid var(--night-line);
+        overflow: hidden;
+        background: radial-gradient(
+          ellipse at 50% 110%,
+          #2b2f38 0%,
+          #1a1d23 70%
+        );
+      }
+      .lantern-form {
+        display: flex;
+        gap: 12px;
+        margin-top: 24px;
+        max-width: 560px;
+      }
+      .lantern-form .field {
+        flex: 1;
+      }
+      .lantern {
+        position: absolute;
+        bottom: -60px;
+        width: 46px;
+        height: 60px;
+        cursor: pointer;
+        filter: drop-shadow(0 0 10px rgba(230, 180, 110, 0.55));
+      }
+      @keyframes lanternrise {
+        0% {
+          bottom: -60px;
+          opacity: 0;
+          transform: translateX(0);
+        }
+        8% {
+          opacity: 1;
+        }
+        50% {
+          transform: translateX(14px);
+        }
+        92% {
+          opacity: 0.85;
+        }
+        100% {
+          bottom: 104%;
+          opacity: 0;
+          transform: translateX(-8px);
+        }
+      }
+
+      /* ---------- buc hoa (canvas) ---------- */
+      .canvas-wrap {
+        margin-top: 30px;
+        border: 1px solid var(--paper-line);
+        background: var(--paper);
+        position: relative;
+      }
+      #shared-canvas {
+        width: 100%;
+        height: 420px;
+        display: block;
+        touch-action: none;
+        cursor: crosshair;
+      }
+      .canvas-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 16px;
+        flex-wrap: wrap;
+      }
+      .swatch {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        cursor: pointer;
+        padding: 0;
+      }
+      .swatch.active {
+        border-color: var(--ink);
+      }
+      .canvas-note {
+        font-family: var(--ui);
+        font-size: 12.5px;
+        color: var(--ink-faint);
+        margin-left: auto;
+      }
+      .canvas-status {
+        font-family: var(--ui);
+        font-size: 12px;
+        color: var(--gold);
+      }
+
+      /* ---------- noi tho (linked poem) ---------- */
+      .poem-scroll {
+        max-width: 500px;
+        margin: 44px auto 0;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 6px 0 6px 26px;
+        border-left: 1px dashed var(--paper-line);
+      }
+      .poem-line {
+        font-family: var(--display);
+        font-style: italic;
+        font-size: 21px;
+        color: var(--ink);
+        line-height: 1.5;
+      }
+      .poem-line .who {
+        display: block;
+        font-family: var(--ui);
+        font-style: normal;
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        color: var(--gold);
+        text-transform: uppercase;
+        margin-bottom: 3px;
+      }
+      .poem-form {
+        display: flex;
+        gap: 12px;
+        max-width: 500px;
+        margin: 34px auto 0;
+      }
+      .poem-form .field {
+        flex: 1;
+      }
+
+      /* ---------- tra quan (mood) ---------- */
+      .mood-grid {
+        display: flex;
+        gap: 14px;
+        margin-top: 30px;
+        flex-wrap: wrap;
+      }
+      .mood-btn {
+        font-family: var(--ui);
+        font-size: 14px;
+        padding: 14px 22px;
+        background: var(--paper-deep);
+        border: 1px solid var(--paper-line);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+      }
+      .mood-btn:hover {
+        border-color: var(--seal);
+      }
+      .mood-btn.active {
+        background: var(--seal);
+        color: var(--paper);
+        border-color: var(--seal);
+      }
+      .partner-mood {
+        margin-top: 26px;
+        font-family: var(--ui);
+        font-size: 14px;
+        color: var(--ink-soft);
+      }
+      .partner-mood b {
+        color: var(--seal);
+      }
+      .ambient-toggle {
+        margin-top: 28px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      /* ---------- footer ---------- */
+      footer {
+        text-align: center;
+        padding: 70px var(--panel-pad) 90px;
+      }
+      footer .seal-mini {
+        margin: 0 auto 18px;
+        opacity: 0.85;
+      }
+      footer p {
+        font-family: var(--serif);
+        font-style: italic;
+        color: var(--ink-faint);
+        font-size: 14.5px;
+      }
+
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="ink-bloom-canvas"></canvas>
+    <div class="grain"></div>
+
+    <nav class="scroll-nav" aria-label="Điều hướng trang">
+      <a href="#mo-dau" data-label="Mở Đầu" class="active"
+        ><span class="stem"></span><span class="dot"></span
+        ><span class="label">Mở Đầu</span></a
+      >
+      <a href="#dong-tam" data-label="Đồng Tâm"
+        ><span class="stem"></span><span class="dot"></span
+        ><span class="label">Đồng Tâm</span></a
+      >
+      <a href="#moc-thoi-gian" data-label="Dòng Thời Gian"
+        ><span class="stem"></span><span class="dot"></span
+        ><span class="label">Dòng Thời Gian</span></a
+      >
+      <a href="#hop-thu" data-label="Hộp Thư"
+        ><span class="stem"></span><span class="dot"></span
+        ><span class="label">Hộp Thư Thời Gian</span></a
+      >
+      <a href="#hoa-dang" data-label="Hoa Đăng"
+        ><span class="stem"></span><span class="dot"></span
+        ><span class="label">Hoa Đăng</span></a
+      >
+      <a href="#buc-hoa" data-label="Bức Họa"
+        ><span class="stem"></span><span class="dot"></span
+        ><span class="label">Bức Họa</span></a
+      >
+      <a href="#noi-tho" data-label="Nối Thơ"
+        ><span class="stem"></span><span class="dot"></span
+        ><span class="label">Nối Thơ</span></a
+      >
+      <a href="#tra-quan" data-label="Trà Quán"
+        ><span class="stem"></span><span class="dot"></span
+        ><span class="label">Trà Quán</span></a
+      >
+    </nav>
+
+    <main>
+      <!-- ============ HERO ============ -->
+      <section id="mo-dau" class="hero">
+        <div class="petals" id="petals"></div>
+        <div class="hero__mountains" aria-hidden="true">
+          <svg viewBox="0 0 1440 320" preserveAspectRatio="none">
+            <path
+              d="M0,220 C120,180 220,200 320,160 C420,120 480,150 560,110 C650,65 720,100 800,80 C900,55 980,90 1080,70 C1180,50 1260,90 1440,60 L1440,320 L0,320 Z"
+              fill="var(--smoke-soft)"
+              opacity="0.55"
+            />
+            <path
+              d="M0,260 C100,230 200,250 300,210 C380,180 450,220 540,190 C630,160 700,200 800,170 C900,140 1000,180 1100,150 C1220,115 1320,160 1440,140 L1440,320 L0,320 Z"
+              fill="var(--smoke)"
+              opacity="0.55"
+            />
+            <path
+              d="M0,300 C80,270 160,290 240,260 C320,230 380,270 460,250 C540,230 600,260 680,235 C780,205 850,250 950,220 C1050,190 1150,240 1250,210 C1330,185 1390,215 1440,200 L1440,320 L0,320 Z"
+              fill="var(--ink)"
+              opacity="0.85"
+            />
+          </svg>
+        </div>
+        <div class="hero__content">
+          <svg class="hero__seal" width="64" height="64" viewBox="0 0 64 64">
+            <rect
+              x="3"
+              y="3"
+              width="58"
+              height="58"
+              rx="4"
+              fill="var(--seal)"
+            />
+            <rect
+              x="8"
+              y="8"
+              width="48"
+              height="48"
+              rx="2"
+              fill="none"
+              stroke="var(--paper)"
+              stroke-width="1.4"
+            />
+            <text
+              x="32"
+              y="29"
+              text-anchor="middle"
+              fill="var(--paper)"
+              font-family="Noto Serif"
+              font-size="14"
+            >
+              Nhi
+            </text>
+            <text
+              x="32"
+              y="47"
+              text-anchor="middle"
+              fill="var(--paper)"
+              font-family="Noto Serif"
+              font-size="14"
+            >
+              Beo
+            </text>
+          </svg>
+          <h1 class="hero__title">Bức Tranh<br />Chưa Vẽ Xong</h1>
+          <p class="hero__sub">
+            một góc nhỏ của Tui và Beo — cứ ghé qua, để lại vài nét mực, rồi lại
+            đi.
+          </p>
+          <p class="hero__tag">Nhi vẽ cho Beo · vẫn đang vẽ tiếp</p>
+          <div class="whoami" id="whoami">
+            <span class="whoami__q">trước khi vào — bạn là ai vậy?</span>
+            <div class="whoami__btns">
+              <button class="whoami__btn" data-who="Nhi">Nhi</button>
+              <button class="whoami__btn" data-who="Beo">Beo</button>
+            </div>
+          </div>
+        </div>
+        <div class="hero__scrollcue">
+          <span class="line"></span>lần theo nét mực
+        </div>
+      </section>
+
+      <div class="corner-cluster" id="corner-cluster">
+        <div
+          class="whoami-badge"
+          id="whoami-badge"
+          tabindex="0"
+          role="button"
+          aria-label="Đổi người dùng"
+        ></div>
+        <div class="presence-pill" id="presence-pill">
+          <span class="presence-dot"></span><span id="presence-text"></span>
+        </div>
+        <button
+          class="knock-btn"
+          id="knock-btn"
+          title="gửi một tiếng gõ cửa nhẹ"
+        >
+          gõ cửa
+        </button>
+      </div>
+      <div class="toast" id="toast"></div>
+
+      <div class="divider">
+        <svg viewBox="0 0 1180 46" preserveAspectRatio="none">
+          <path
+            d="M0,23 C200,10 300,36 500,20 C700,4 800,30 1000,18 C1100,12 1140,24 1180,20"
+            fill="none"
+            stroke="var(--paper-line)"
+            stroke-width="1.5"
+          />
+        </svg>
+      </div>
+
+      <!-- ============ DONG TAM ============ -->
+      <section id="dong-tam" class="panel reveal">
+        <p class="panel__eyebrow">Đồng Tâm</p>
+        <h2 class="panel__heading">mỗi lần ghé qua<br />là một lần tưới</h2>
+        <p class="panel__lede">
+          Không cần nói gì cả. Chỉ cần bấm một cái, là biết ngay hôm nay cũng có
+          ghé qua đây.
+        </p>
+
+        <div class="dongtam__grid">
+          <div>
+            <div class="lotus-frame">
+              <svg viewBox="0 0 300 300" id="lotus-svg">
+                <ellipse
+                  cx="150"
+                  cy="266"
+                  rx="90"
+                  ry="10"
+                  fill="var(--ink)"
+                  opacity="0.08"
+                />
+                <g id="stage-sprout">
+                  <path
+                    d="M150,230 C150,180 150,140 150,100"
+                    stroke="var(--smoke)"
+                    stroke-width="2.4"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M150,140 C150,140 125,120 105,128"
+                    stroke="var(--smoke)"
+                    stroke-width="2.2"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M150,160 C150,160 175,142 193,150"
+                    stroke="var(--smoke)"
+                    stroke-width="2.2"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                </g>
+                <g id="stage-bud" opacity="0">
+                  <path
+                    d="M150,230 C150,175 150,130 150,90"
+                    stroke="var(--smoke)"
+                    stroke-width="2.6"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M150,150 C150,150 120,128 96,138"
+                    stroke="var(--smoke)"
+                    stroke-width="2.2"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M150,170 C150,170 180,150 202,160"
+                    stroke="var(--smoke)"
+                    stroke-width="2.2"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <ellipse
+                    cx="150"
+                    cy="86"
+                    rx="14"
+                    ry="20"
+                    fill="var(--peach)"
+                    opacity="0.85"
+                  />
+                </g>
+                <g id="stage-half" opacity="0">
+                  <path
+                    d="M150,230 C150,175 150,130 150,96"
+                    stroke="var(--smoke)"
+                    stroke-width="2.6"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M150,158 C150,158 116,134 90,146"
+                    stroke="var(--smoke)"
+                    stroke-width="2.2"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M150,178 C150,178 184,156 208,168"
+                    stroke="var(--smoke)"
+                    stroke-width="2.2"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <g transform="translate(150,90)">
+                    <path
+                      d="M0,0 C-8,-22 -26,-26 -34,-10 C-26,-2 -12,2 0,0Z"
+                      fill="var(--peach)"
+                      opacity="0.9"
+                    />
+                    <path
+                      d="M0,0 C8,-22 26,-26 34,-10 C26,-2 12,2 0,0Z"
+                      fill="var(--peach)"
+                      opacity="0.9"
+                    />
+                    <path
+                      d="M0,0 C-6,-30 0,-40 0,-40 C0,-40 6,-30 0,0Z"
+                      fill="var(--seal)"
+                      opacity="0.85"
+                    />
+                  </g>
+                </g>
+                <g id="stage-full" opacity="0">
+                  <path
+                    d="M150,230 C150,175 150,132 150,100"
+                    stroke="var(--smoke)"
+                    stroke-width="2.6"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M150,160 C150,160 112,136 84,150"
+                    stroke="var(--smoke)"
+                    stroke-width="2.2"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M150,182 C150,182 188,158 216,172"
+                    stroke="var(--smoke)"
+                    stroke-width="2.2"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <g transform="translate(150,96)">
+                    <path
+                      d="M0,4 C-10,-26 -34,-32 -44,-12 C-34,0 -16,6 0,4Z"
+                      fill="var(--peach)"
+                      opacity="0.92"
+                    />
+                    <path
+                      d="M0,4 C10,-26 34,-32 44,-12 C34,0 16,6 0,4Z"
+                      fill="var(--peach)"
+                      opacity="0.92"
+                    />
+                    <path
+                      d="M0,2 C-8,-30 -20,-44 -14,-56 C-4,-46 0,-30 0,2Z"
+                      fill="var(--peach)"
+                      opacity="0.8"
+                    />
+                    <path
+                      d="M0,2 C8,-30 20,-44 14,-56 C4,-46 0,-30 0,2Z"
+                      fill="var(--peach)"
+                      opacity="0.8"
+                    />
+                    <path
+                      d="M0,0 C-6,-36 0,-48 0,-48 C0,-48 6,-36 0,0Z"
+                      fill="var(--seal)"
+                    />
+                    <circle cx="0" cy="0" r="6" fill="var(--gold)" />
+                  </g>
+                </g>
+              </svg>
+            </div>
+            <p class="lotus-caption" id="lotus-caption">còn là mầm thôi</p>
+          </div>
+
+          <div class="card">
+            <div class="checkin-rows" id="checkin-rows">
+              <div class="checkin-row">
+                <span class="who">Nhi</span
+                ><span class="when" id="when-nhi">chưa ghé lần nào</span>
+              </div>
+              <div class="checkin-row">
+                <span class="who">Beo</span
+                ><span class="when" id="when-ngan">chưa ghé lần nào</span>
+              </div>
+            </div>
+            <button class="btn" id="checkin-btn">Điểm danh hôm nay</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="divider">
+        <svg viewBox="0 0 1180 46" preserveAspectRatio="none">
+          <path
+            d="M0,26 C220,6 340,40 560,18 C760,-2 880,32 1080,14 C1130,10 1160,20 1180,16"
+            fill="none"
+            stroke="var(--paper-line)"
+            stroke-width="1.5"
+          />
+        </svg>
+      </div>
+
+      <!-- ============ MOC THOI GIAN (timeline) ============ -->
+      <section id="moc-thoi-gian" class="panel reveal">
+        <p class="panel__eyebrow">Dòng Thời Gian</p>
+        <h2 class="panel__heading">những cột mốc<br />đã đi qua</h2>
+        <p class="panel__lede">
+          Mỗi cột mốc là một nét khắc thêm vào bức tranh. Ngày quen nhau, ngày
+          cãi nhau rồi làm hoà, hay chỉ một ngày bất kỳ — miễn là đáng nhớ.
+        </p>
+
+        <div class="timeline-form">
+          <div class="field">
+            <label for="moc-date">Ngày</label>
+            <input type="date" id="moc-date" />
+          </div>
+          <div class="field">
+            <label for="moc-msg">Chuyện gì đã xảy ra?</label>
+            <input
+              type="text"
+              id="moc-msg"
+              maxlength="140"
+              placeholder="một câu ngắn thôi cũng được..."
+            />
+          </div>
+          <button class="btn" id="moc-submit">Khắc mốc</button>
+        </div>
+
+        <div class="timeline-list" id="timeline-list"></div>
+        <p class="empty-note" id="timeline-empty">
+          chưa có cột mốc nào được khắc cả.
+        </p>
+      </section>
+
+      <div class="divider">
+        <svg viewBox="0 0 1180 46" preserveAspectRatio="none">
+          <path
+            d="M0,20 C180,34 320,8 500,22 C680,36 820,10 1000,24 C1080,30 1140,18 1180,22"
+            fill="none"
+            stroke="var(--paper-line)"
+            stroke-width="1.5"
+          />
+        </svg>
+      </div>
+
+      <!-- ============ HOP THU THOI GIAN ============ -->
+      <section id="hop-thu" class="panel reveal">
+        <p class="panel__eyebrow">Hộp Thư Thời Gian</p>
+        <h2 class="panel__heading">viết cho một ngày<br />chưa tới</h2>
+        <p class="panel__lede">
+          Niêm phong lại, rồi quên nó đi — tới đúng ngày, phong thư sẽ tự mở,
+          không cần nhớ.
+        </p>
+
+        <div class="capsule-form">
+          <div class="field">
+            <label for="capsule-msg">Viết cho Beo...</label>
+            <textarea
+              id="capsule-msg"
+              rows="2"
+              placeholder="một điều gì đó của tương lai..."
+            ></textarea>
+          </div>
+          <div class="field">
+            <label for="capsule-date">Mở vào ngày</label>
+            <input type="date" id="capsule-date" />
+          </div>
+          <button class="btn" id="capsule-submit">Niêm phong</button>
+        </div>
+
+        <div class="capsule-list" id="capsule-list"></div>
+        <p class="empty-note" id="capsule-empty">
+          chưa có phong thư nào được niêm phong cả.
+        </p>
+      </section>
+
+      <!-- ============ HOA DANG ============ -->
+      <section id="hoa-dang" class="panel panel--dark reveal">
+        <p class="panel__eyebrow">Hoa Đăng</p>
+        <h2 class="panel__heading">thả một điều ước<br />xuống dòng mực</h2>
+        <p class="panel__lede">
+          Một điều ước, một câu nhớ nhung, hay chỉ một câu chào — thả xuống đây,
+          để trôi lững lờ, đợi người kia bắt gặp.
+        </p>
+
+        <div class="lantern-form">
+          <div class="field">
+            <label for="lantern-msg" class="visually-hidden">Lời nhắn</label>
+            <input
+              type="text"
+              id="lantern-msg"
+              placeholder="gửi một lời ước..."
+              maxlength="140"
+            />
+          </div>
+          <button class="btn" id="lantern-submit">Thả đèn</button>
+        </div>
+
+        <div
+          class="lantern-stage"
+          id="lantern-stage"
+          aria-label="Những chiếc đèn đang trôi"
+        ></div>
+      </section>
+
+      <!-- ============ BUC HOA VO NGON ============ -->
+      <section id="buc-hoa" class="panel reveal">
+        <p class="panel__eyebrow">Bức Họa Vô Ngôn</p>
+        <h2 class="panel__heading">không cần chữ nghĩa<br />gì cả</h2>
+        <p class="panel__lede">
+          Vẽ đại một nét gì đó, để Beo thấy khi ghé qua. Không cần đẹp, không
+          cần rõ nghĩa.
+        </p>
+
+        <div class="canvas-wrap">
+          <canvas id="shared-canvas"></canvas>
+        </div>
+        <div class="canvas-toolbar">
+          <button
+            class="swatch active"
+            data-color="#262220"
+            style="background: #262220"
+            aria-label="Mực đen"
+          ></button>
+          <button
+            class="swatch"
+            data-color="#A63A32"
+            style="background: #a63a32"
+            aria-label="Son đỏ"
+          ></button>
+          <button
+            class="swatch"
+            data-color="#8C8175"
+            style="background: #8c8175"
+            aria-label="Xám nhạt"
+          ></button>
+          <button
+            class="btn btn--ghost"
+            id="canvas-clear"
+            style="padding: 8px 18px; font-size: 12.5px"
+          >
+            Xoá hết
+          </button>
+          <span class="canvas-status" id="canvas-status"></span>
+          <span class="canvas-note">nét vẽ hiện sang bên kia sau vài giây</span>
+        </div>
+      </section>
+
+      <!-- ============ NOI THO (linked poem) ============ -->
+      <section id="noi-tho" class="panel reveal">
+        <p class="panel__eyebrow">Nối Thơ</p>
+        <h2 class="panel__heading">mỗi người một câu<br />thành một bài</h2>
+        <p class="panel__lede">
+          Không cần vần cho chuẩn, không cần hay. Tui viết một câu, Beo nối một
+          câu, cứ vậy mà thành bài thơ của hai đứa.
+        </p>
+
+        <div class="poem-scroll" id="poem-scroll"></div>
+
+        <div class="poem-form">
+          <div class="field">
+            <label for="poem-line" class="visually-hidden">Nối một câu</label>
+            <input
+              type="text"
+              id="poem-line"
+              maxlength="90"
+              placeholder="nối thêm một câu..."
+            />
+          </div>
+          <button class="btn" id="poem-submit">Nối vào</button>
+        </div>
+      </section>
+
+      <!-- ============ TRA QUAN ============ -->
+      <section id="tra-quan" class="panel reveal">
+        <p class="panel__eyebrow">Quán Trà Tri Âm</p>
+        <h2 class="panel__heading">ghé ngồi một chút</h2>
+        <p class="panel__lede">
+          Chọn tâm trạng hôm nay, nhâm nhi chút nhạc, rồi đi tiếp cũng được.
+        </p>
+
+        <div class="mood-grid" id="mood-grid">
+          <button class="mood-btn" data-mood="vui" data-emoji="🌸">
+            🌸 Vui
+          </button>
+          <button class="mood-btn" data-mood="nho" data-emoji="🌫️">
+            🌫️ Nhớ
+          </button>
+          <button class="mood-btn" data-mood="met" data-emoji="🍃">
+            🍃 Mệt
+          </button>
+          <button class="mood-btn" data-mood="binhyen" data-emoji="🍵">
+            🍵 Bình yên
+          </button>
+        </div>
+        <p class="partner-mood" id="partner-mood">
+          Beo chưa chọn tâm trạng hôm nay.
+        </p>
+
+        <div class="ambient-toggle">
+          <button class="btn btn--ghost" id="ambient-btn">
+            Bật nhạc quán trà
+          </button>
+          <span class="canvas-note" id="ambient-note"></span>
+        </div>
+      </section>
+
+      <footer>
+        <svg class="seal-mini" width="40" height="40" viewBox="0 0 64 64">
+          <rect x="3" y="3" width="58" height="58" rx="4" fill="var(--seal)" />
+          <rect
+            x="8"
+            y="8"
+            width="48"
+            height="48"
+            rx="2"
+            fill="none"
+            stroke="var(--paper)"
+            stroke-width="1.4"
+          />
+          <text
+            x="32"
+            y="29"
+            text-anchor="middle"
+            fill="var(--paper)"
+            font-family="Noto Serif"
+            font-size="14"
+          >
+            Nhi
+          </text>
+          <text
+            x="32"
+            y="47"
+            text-anchor="middle"
+            fill="var(--paper)"
+            font-family="Noto Serif"
+            font-size="14"
+          >
+            Beo
+          </text>
+        </svg>
+        <p>trang này vẫn đang được vẽ tiếp...</p>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ================= identity ================= */
+        let whoami = null;
+        function otherOf(w) {
+          return w === "Nhi" ? "Beo" : "Nhi";
+        }
+
+        const whoamiEl = document.getElementById("whoami");
+        const whoamiBadge = document.getElementById("whoami-badge");
+
+        function setWhoami(w) {
+          whoami = w;
+          whoamiEl.classList.add("done");
+          whoamiEl.querySelectorAll(".whoami__btn").forEach(function (b) {
+            b.classList.toggle("chosen", b.dataset.who === w);
+          });
+          whoamiBadge.textContent = "bạn: " + w;
+          whoamiBadge.classList.add("show");
+          document.getElementById("knock-btn").classList.add("show");
+          renderMood();
+          startPresenceLoop();
+        }
+
+        document.querySelectorAll(".whoami__btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            setWhoami(btn.dataset.who);
+          });
+        });
+        whoamiBadge.addEventListener("click", function () {
+          document
+            .getElementById("mo-dau")
+            .scrollIntoView({ behavior: "smooth" });
+        });
+
+        function ensureWhoami() {
+          if (whoami) return true;
+          document
+            .getElementById("mo-dau")
+            .scrollIntoView({ behavior: "smooth" });
+          whoamiEl.animate(
+            [
+              { transform: "scale(1)" },
+              { transform: "scale(1.05)" },
+              { transform: "scale(1)" },
+            ],
+            { duration: 480 },
+          );
+          return false;
+        }
+
+        /* ================= storage helpers ================= */
+        function hasStorage() {
+          return typeof window.storage !== "undefined" && window.storage;
+        }
+
+        async function storeGet(key, shared) {
+          if (!hasStorage()) return null;
+          try {
+            const r = await window.storage.get(key, !!shared);
+            return r ? r.value : null;
+          } catch (e) {
+            return null;
+          }
+        }
+        async function storeSet(key, value, shared) {
+          if (!hasStorage()) return null;
+          try {
+            return await window.storage.set(key, value, !!shared);
+          } catch (e) {
+            console.error("storage set failed", key, e);
+            return null;
+          }
+        }
+
+        /* ================= presence heartbeat + gõ cửa ================= */
+        let presenceStarted = false;
+        let lastShownKnockAt = null;
+
+        function startPresenceLoop() {
+          if (presenceStarted) return;
+          presenceStarted = true;
+          beatPresence();
+          checkPresence();
+          checkKnock();
+          setInterval(beatPresence, 20000);
+          setInterval(checkPresence, 20000);
+          setInterval(checkKnock, 15000);
+        }
+        async function beatPresence() {
+          if (!whoami) return;
+          await storeSet("presence:" + whoami, new Date().toISOString(), true);
+        }
+        async function checkPresence() {
+          const pillEl = document.getElementById("presence-pill");
+          const textEl = document.getElementById("presence-text");
+          if (!whoami) {
+            pillEl.classList.remove("show");
+            return;
+          }
+          const raw = await storeGet("presence:" + otherOf(whoami), true);
+          if (!raw) {
+            pillEl.classList.remove("show");
+            return;
+          }
+          const diff = Date.now() - new Date(raw).getTime();
+          if (diff >= 0 && diff < 45000) {
+            textEl.textContent = otherOf(whoami) + " cũng đang ở đây";
+            pillEl.classList.add("show");
+          } else {
+            pillEl.classList.remove("show");
+          }
+        }
+        function showToast(msg) {
+          const t = document.getElementById("toast");
+          t.textContent = msg;
+          t.classList.add("show");
+          setTimeout(function () {
+            t.classList.remove("show");
+          }, 3600);
+        }
+        async function checkKnock() {
+          if (!whoami) return;
+          const raw = await storeGet("knock", true);
+          if (!raw) return;
+          let k;
+          try {
+            k = JSON.parse(raw);
+          } catch (e) {
+            return;
+          }
+          if (k.target === whoami && k.at !== lastShownKnockAt) {
+            const diff = Date.now() - new Date(k.at).getTime();
+            lastShownKnockAt = k.at;
+            if (diff >= 0 && diff < 60000)
+              showToast(k.from + " vừa gõ cửa đó 🚪");
+          }
+        }
+        const knockBtn = document.getElementById("knock-btn");
+        knockBtn.addEventListener("click", async function () {
+          if (!ensureWhoami()) return;
+          knockBtn.disabled = true;
+          await storeSet(
+            "knock",
+            JSON.stringify({
+              target: otherOf(whoami),
+              from: whoami,
+              at: new Date().toISOString(),
+            }),
+            true,
+          );
+          showToast("đã gõ cửa cho " + otherOf(whoami) + " rồi");
+          setTimeout(function () {
+            knockBtn.disabled = false;
+          }, 4000);
+        });
+
+        /* ================= reveal on scroll ================= */
+        if ("IntersectionObserver" in window) {
+          const revealObserver = new IntersectionObserver(
+            function (entries) {
+              entries.forEach(function (e) {
+                if (e.isIntersecting) {
+                  e.target.classList.add("in");
+                  revealObserver.unobserve(e.target);
+                }
+              });
+            },
+            { threshold: 0.01, rootMargin: "0px 0px 150px 0px" },
+          );
+          document.querySelectorAll(".reveal").forEach(function (el) {
+            revealObserver.observe(el);
+          });
+          // safety net: some in-app browsers (chat-app webviews) handle IntersectionObserver
+          // inconsistently — never let a section stay invisible forever.
+          setTimeout(function () {
+            document
+              .querySelectorAll(".reveal:not(.in)")
+              .forEach(function (el) {
+                el.classList.add("in");
+              });
+          }, 4000);
+        } else {
+          document.querySelectorAll(".reveal").forEach(function (el) {
+            el.classList.add("in");
+          });
+        }
+
+        /* ================= nav scroll-spy ================= */
+        const navLinks = document.querySelectorAll(".scroll-nav a");
+        const navObserver = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (e) {
+              if (!e.isIntersecting) return;
+              const link = document.querySelector(
+                '.scroll-nav a[href="#' + e.target.id + '"]',
+              );
+              if (!link) return;
+              navLinks.forEach(function (l) {
+                l.classList.remove("active");
+              });
+              link.classList.add("active");
+            });
+          },
+          { rootMargin: "-42% 0px -42% 0px" },
+        );
+        document.querySelectorAll("main > section[id]").forEach(function (s) {
+          navObserver.observe(s);
+        });
+
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+
+        /* ================= ink bloom cursor (signature) ================= */
+        const inkCanvas = document.getElementById("ink-bloom-canvas");
+        const inkCtx = inkCanvas.getContext("2d");
+        let blooms = [];
+        function resizeInk() {
+          inkCanvas.width = window.innerWidth;
+          inkCanvas.height = window.innerHeight;
+        }
+        resizeInk();
+        window.addEventListener("resize", resizeInk);
+
+        let lastBloom = 0;
+        function addBloom(x, y, big) {
+          blooms.push({
+            x: x,
+            y: y,
+            r: big ? 4 : 2,
+            maxR: big ? 60 + Math.random() * 30 : 26 + Math.random() * 18,
+            alpha: big ? 0.22 : 0.13,
+          });
+          if (blooms.length > 40) blooms.shift();
+        }
+        if (!reduceMotion) {
+          window.addEventListener("pointermove", function (e) {
+            const now = performance.now();
+            if (now - lastBloom < 110) return;
+            lastBloom = now;
+            addBloom(e.clientX, e.clientY, false);
+          });
+          window.addEventListener("pointerdown", function (e) {
+            addBloom(e.clientX, e.clientY, true);
+          });
+        }
+        function tickInk() {
+          inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+          blooms.forEach(function (b) {
+            b.r += (b.maxR - b.r) * 0.06;
+            b.alpha *= 0.965;
+            const g = inkCtx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+            g.addColorStop(0, "rgba(38,34,32," + b.alpha + ")");
+            g.addColorStop(1, "rgba(38,34,32,0)");
+            inkCtx.fillStyle = g;
+            inkCtx.beginPath();
+            inkCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            inkCtx.fill();
+          });
+          blooms = blooms.filter(function (b) {
+            return b.alpha > 0.004;
+          });
+          requestAnimationFrame(tickInk);
+        }
+        tickInk();
+
+        /* ================= hero petals ================= */
+        const petalsWrap = document.getElementById("petals");
+        const styleTag = document.createElement("style");
+        styleTag.textContent =
+          "@keyframes petalfall{0%{transform:translate(0,0) rotate(0deg);}100%{transform:translate(var(--drift),115vh) rotate(200deg);}}";
+        document.head.appendChild(styleTag);
+
+        function spawnPetal(container, opts) {
+          opts = opts || {};
+          const p = document.createElement("div");
+          const size = 6 + Math.random() * 7;
+          const left = opts.left != null ? opts.left : Math.random() * 100;
+          const dur = opts.dur || 9 + Math.random() * 8;
+          const delay = opts.delay != null ? opts.delay : Math.random() * 10;
+          const drift = Math.random() * 60 - 30;
+          p.style.cssText =
+            "position:absolute; top:-5%; left:" +
+            left +
+            "%; width:" +
+            size +
+            "px; height:" +
+            size * 0.75 +
+            "px; border-radius:60% 5% 60% 5%; background:var(--peach); opacity:" +
+            (0.35 + Math.random() * 0.35) +
+            "; animation: petalfall " +
+            dur +
+            "s linear " +
+            delay +
+            "s " +
+            (opts.once ? "1" : "infinite") +
+            "; --drift:" +
+            drift +
+            "px;";
+          container.appendChild(p);
+          if (opts.once)
+            setTimeout(
+              function () {
+                p.remove();
+              },
+              (dur + delay) * 1000 + 200,
+            );
+        }
+        if (!reduceMotion) {
+          for (let i = 0; i < 14; i++) spawnPetal(petalsWrap);
+        }
+
+        /* ================= ĐỒNG TÂM: check-in + lotus ================= */
+        const lotusCaptions = [
+          "còn là mầm thôi",
+          "sắp có nụ rồi",
+          "hé nở rồi nè",
+          "nở rộ rồi đó",
+        ];
+        function lotusStageFor(count) {
+          if (count >= 14) return 3;
+          if (count >= 7) return 2;
+          if (count >= 2) return 1;
+          return 0;
+        }
+        function showLotusStage(idx) {
+          ["stage-sprout", "stage-bud", "stage-half", "stage-full"].forEach(
+            function (id, i) {
+              document.getElementById(id).style.opacity = i === idx ? "1" : "0";
+            },
+          );
+          document.getElementById("lotus-caption").textContent =
+            lotusCaptions[idx];
+        }
+        function fmtWhen(iso) {
+          if (!iso) return "chưa ghé lần nào";
+          const d = new Date(iso),
+            now = new Date();
+          if (d.toDateString() === now.toDateString()) return "hôm nay";
+          const y = new Date(now);
+          y.setDate(now.getDate() - 1);
+          if (d.toDateString() === y.toDateString()) return "hôm qua";
+          return d.toLocaleDateString("vi-VN", {
+            day: "numeric",
+            month: "numeric",
+            year: "numeric",
+          });
+        }
+        async function loadDongTam() {
+          const raw = await storeGet("dongtam:state", true);
+          let state = {
+            Nhi: { count: 0, last: null },
+            Beo: { count: 0, last: null },
+          };
+          if (raw) {
+            try {
+              state = JSON.parse(raw);
+            } catch (e) {}
+          }
+          document.getElementById("when-nhi").textContent = fmtWhen(
+            state.Nhi && state.Nhi.last,
+          );
+          document.getElementById("when-ngan").textContent = fmtWhen(
+            state.Beo && state.Beo.last,
+          );
+          const total =
+            (state.Nhi ? state.Nhi.count : 0) +
+            (state.Beo ? state.Beo.count : 0);
+          showLotusStage(lotusStageFor(total));
+          return state;
+        }
+        const checkinBtn = document.getElementById("checkin-btn");
+        checkinBtn.addEventListener("click", async function () {
+          if (!ensureWhoami()) return;
+          checkinBtn.disabled = true;
+          const prevLabel = "Điểm danh hôm nay";
+          checkinBtn.textContent = "đang điểm danh...";
+          const state = await loadDongTam();
+          const today = new Date().toDateString();
+          if (
+            state[whoami] &&
+            state[whoami].last &&
+            new Date(state[whoami].last).toDateString() === today
+          ) {
+            checkinBtn.textContent = "hôm nay điểm danh rồi ✓";
+            setTimeout(function () {
+              checkinBtn.disabled = false;
+              checkinBtn.textContent = prevLabel;
+            }, 1800);
+            return;
+          }
+          if (!state[whoami]) state[whoami] = { count: 0, last: null };
+          state[whoami].count += 1;
+          state[whoami].last = new Date().toISOString();
+          await storeSet("dongtam:state", JSON.stringify(state), true);
+          document.getElementById(
+            whoami === "Nhi" ? "when-nhi" : "when-ngan",
+          ).textContent = "hôm nay";
+          const total =
+            (state.Nhi ? state.Nhi.count : 0) +
+            (state.Beo ? state.Beo.count : 0);
+          showLotusStage(lotusStageFor(total));
+          checkinBtn.disabled = false;
+          checkinBtn.textContent = "đã tưới hôm nay 🌸";
+          setTimeout(function () {
+            checkinBtn.textContent = prevLabel;
+          }, 2200);
+        });
+
+        /* ================= HỘP THƯ THỜI GIAN ================= */
+        function daysBetween(a, b) {
+          return Math.round((b - a) / 86400000);
+        }
+        function escapeHtml(s) {
+          const d = document.createElement("div");
+          d.textContent = s;
+          return d.innerHTML;
+        }
+
+        async function loadCapsules() {
+          const raw = await storeGet("hopthu:list", true);
+          let list = [];
+          if (raw) {
+            try {
+              list = JSON.parse(raw);
+            } catch (e) {}
+          }
+          renderCapsules(list);
+          return list;
+        }
+        function renderCapsules(list) {
+          const wrap = document.getElementById("capsule-list");
+          const empty = document.getElementById("capsule-empty");
+          wrap.innerHTML = "";
+          if (!list.length) {
+            empty.style.display = "block";
+            return;
+          }
+          empty.style.display = "none";
+          const now = new Date();
+          list
+            .slice()
+            .sort(function (a, b) {
+              return new Date(a.openDate) - new Date(b.openDate);
+            })
+            .forEach(function (cap) {
+              const openDate = new Date(cap.openDate);
+              const isOpen = now >= openDate;
+              const created = new Date(cap.created);
+              const totalSpan = Math.max(1, daysBetween(created, openDate));
+              const elapsed = Math.min(
+                totalSpan,
+                Math.max(0, daysBetween(created, now)),
+              );
+              const darkness = (0.22 + 0.78 * (elapsed / totalSpan)).toFixed(2);
+              const el = document.createElement("div");
+              el.className = "envelope" + (isOpen ? "" : " envelope--sealed");
+              el.innerHTML =
+                '<div><div class="envelope__from">từ ' +
+                cap.from +
+                "</div>" +
+                '<div class="envelope__msg" style="' +
+                (isOpen ? "" : "opacity:" + darkness) +
+                '">' +
+                (isOpen
+                  ? escapeHtml(cap.msg)
+                  : "một lá thư đang chờ đúng ngày...") +
+                "</div></div>" +
+                '<div class="envelope__meta"><span>' +
+                (isOpen
+                  ? "đã mở · " + openDate.toLocaleDateString("vi-VN")
+                  : "còn " +
+                    Math.max(0, daysBetween(now, openDate)) +
+                    " ngày") +
+                "</span>" +
+                (isOpen ? "" : "<span>✉️</span>") +
+                "</div>";
+              wrap.appendChild(el);
+            });
+        }
+        const capsuleSubmit = document.getElementById("capsule-submit");
+        capsuleSubmit.addEventListener("click", async function () {
+          if (!ensureWhoami()) return;
+          const msgEl = document.getElementById("capsule-msg");
+          const dateEl = document.getElementById("capsule-date");
+          const msg = msgEl.value.trim();
+          if (!msg) {
+            msgEl.focus();
+            return;
+          }
+          if (!dateEl.value) {
+            dateEl.focus();
+            return;
+          }
+          capsuleSubmit.disabled = true;
+          const list = await loadCapsules();
+          list.push({
+            from: whoami,
+            msg: msg,
+            created: new Date().toISOString(),
+            openDate: new Date(dateEl.value + "T00:00:00").toISOString(),
+          });
+          await storeSet("hopthu:list", JSON.stringify(list), true);
+          renderCapsules(list);
+          msgEl.value = "";
+          dateEl.value = "";
+          capsuleSubmit.disabled = false;
+        });
+
+        /* ================= DÒNG THỜI GIAN ================= */
+        async function loadTimeline() {
+          const raw = await storeGet("mocthoigian:list", true);
+          let list = [];
+          if (raw) {
+            try {
+              list = JSON.parse(raw);
+            } catch (e) {}
+          }
+          renderTimeline(list);
+          return list;
+        }
+        function renderTimeline(list) {
+          const wrap = document.getElementById("timeline-list");
+          const empty = document.getElementById("timeline-empty");
+          wrap.innerHTML = "";
+          if (!list.length) {
+            empty.style.display = "block";
+            return;
+          }
+          empty.style.display = "none";
+          list
+            .slice()
+            .sort(function (a, b) {
+              return new Date(a.date) - new Date(b.date);
+            })
+            .forEach(function (item) {
+              const d = new Date(item.date);
+              const el = document.createElement("div");
+              el.className = "timeline-item";
+              el.innerHTML =
+                '<div class="timeline-date">' +
+                d.toLocaleDateString("vi-VN", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                }) +
+                "</div>" +
+                '<div class="timeline-msg">' +
+                escapeHtml(item.msg) +
+                "</div>" +
+                '<div class="timeline-author">' +
+                item.author +
+                " khắc mốc này</div>";
+              wrap.appendChild(el);
+            });
+        }
+        const mocSubmit = document.getElementById("moc-submit");
+        mocSubmit.addEventListener("click", async function () {
+          if (!ensureWhoami()) return;
+          const dateEl = document.getElementById("moc-date");
+          const msgEl = document.getElementById("moc-msg");
+          const msg = msgEl.value.trim();
+          if (!dateEl.value) {
+            dateEl.focus();
+            return;
+          }
+          if (!msg) {
+            msgEl.focus();
+            return;
+          }
+          mocSubmit.disabled = true;
+          const list = await loadTimeline();
+          list.push({
+            date: dateEl.value + "T00:00:00",
+            msg: msg,
+            author: whoami,
+            created: new Date().toISOString(),
+          });
+          await storeSet("mocthoigian:list", JSON.stringify(list), true);
+          renderTimeline(list);
+          msgEl.value = "";
+          dateEl.value = "";
+          mocSubmit.disabled = false;
+        });
+
+        /* ================= HOA ĐĂNG ================= */
+        const lanternColors = ["#E3A8A0", "#D9B168", "#C97B63"];
+        async function loadLanterns() {
+          const raw = await storeGet("hoadang:list", true);
+          let list = [];
+          if (raw) {
+            try {
+              list = JSON.parse(raw);
+            } catch (e) {}
+          }
+          return list;
+        }
+        function spawnLanternEl(item, stage) {
+          const el = document.createElement("div");
+          el.className = "lantern";
+          const left = 6 + Math.random() * 86;
+          const dur = 13 + Math.random() * 8;
+          const color =
+            lanternColors[Math.floor(Math.random() * lanternColors.length)];
+          el.style.left = left + "%";
+          el.style.animation = "lanternrise " + dur + "s linear forwards";
+          el.innerHTML =
+            '<svg viewBox="0 0 46 60" width="100%" height="100%">' +
+            '<ellipse cx="23" cy="28" rx="19" ry="24" fill="' +
+            color +
+            '" opacity="0.92"/>' +
+            '<rect x="20" y="2" width="6" height="8" fill="' +
+            color +
+            '"/>' +
+            '<rect x="10" y="50" width="26" height="4" rx="2" fill="' +
+            color +
+            '" opacity="0.9"/></svg>';
+          el.title = item.from + ": " + item.msg;
+          el.addEventListener("click", function () {
+            stage.querySelectorAll(".lantern-msg").forEach(function (n) {
+              n.remove();
+            });
+            const bubble = document.createElement("div");
+            bubble.className = "lantern-msg";
+            bubble.style.cssText =
+              "position:absolute; max-width:220px; background:var(--night-paper); color:var(--night); padding:10px 14px; font-family:var(--serif); font-style:italic; font-size:13.5px; border-radius:3px; z-index:5; box-shadow:0 6px 20px rgba(0,0,0,.35); bottom:40px; left:" +
+              Math.min(66, left) +
+              "%;";
+            bubble.textContent = item.from + ": “" + item.msg + "”";
+            stage.appendChild(bubble);
+            setTimeout(function () {
+              bubble.remove();
+            }, 4500);
+          });
+          el.addEventListener("animationend", function () {
+            el.remove();
+          });
+          stage.appendChild(el);
+        }
+        let lastLanternCount = -1;
+        async function renderLanterns() {
+          const list = await loadLanterns();
+          if (list.length === lastLanternCount) return;
+          lastLanternCount = list.length;
+          const stage = document.getElementById("lantern-stage");
+          stage.innerHTML = "";
+          list.slice(-16).forEach(function (item) {
+            spawnLanternEl(item, stage);
+          });
+        }
+        const lanternSubmit = document.getElementById("lantern-submit");
+        lanternSubmit.addEventListener("click", async function () {
+          if (!ensureWhoami()) return;
+          const input = document.getElementById("lantern-msg");
+          const msg = input.value.trim();
+          if (!msg) {
+            input.focus();
+            return;
+          }
+          lanternSubmit.disabled = true;
+          const list = await loadLanterns();
+          list.push({
+            from: whoami,
+            msg: msg,
+            created: new Date().toISOString(),
+          });
+          if (list.length > 60) list.splice(0, list.length - 60);
+          await storeSet("hoadang:list", JSON.stringify(list), true);
+          lastLanternCount = list.length;
+          spawnLanternEl(
+            list[list.length - 1],
+            document.getElementById("lantern-stage"),
+          );
+          input.value = "";
+          lanternSubmit.disabled = false;
+        });
+
+        /* ================= BỨC HỌA VÔ NGÔN ================= */
+        const canvas = document.getElementById("shared-canvas");
+        const cctx = canvas.getContext("2d");
+        let currentColor = "#262220";
+        let localStrokes = [];
+        let drawing = null;
+        let lastCanvasCount = 0;
+
+        function paperColor() {
+          return (
+            getComputedStyle(document.documentElement)
+              .getPropertyValue("--paper")
+              .trim() || "#F1E9D8"
+          );
+        }
+        function resizeCanvas() {
+          const rect = canvas.getBoundingClientRect();
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = Math.max(1, rect.width * dpr);
+          canvas.height = Math.max(1, rect.height * dpr);
+          cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          redrawCanvas();
+        }
+        function redrawCanvas() {
+          const rect = canvas.getBoundingClientRect();
+          cctx.clearRect(0, 0, rect.width, rect.height);
+          cctx.fillStyle = paperColor();
+          cctx.fillRect(0, 0, rect.width, rect.height);
+          localStrokes.forEach(function (s) {
+            paintStroke(s, rect);
+          });
+        }
+        function paintStroke(s, rect) {
+          if (!s.points || s.points.length < 2) return;
+          cctx.strokeStyle = s.color;
+          cctx.lineWidth = s.w || 3;
+          cctx.lineJoin = "round";
+          cctx.lineCap = "round";
+          cctx.beginPath();
+          s.points.forEach(function (pt, i) {
+            const x = pt[0] * rect.width,
+              y = pt[1] * rect.height;
+            if (i === 0) cctx.moveTo(x, y);
+            else cctx.lineTo(x, y);
+          });
+          cctx.stroke();
+        }
+        function getPos(e) {
+          const rect = canvas.getBoundingClientRect();
+          return [
+            (e.clientX - rect.left) / rect.width,
+            (e.clientY - rect.top) / rect.height,
+          ];
+        }
+        canvas.addEventListener("pointerdown", function (e) {
+          canvas.setPointerCapture(e.pointerId);
+          drawing = { points: [getPos(e)], color: currentColor, w: 3 };
+          localStrokes.push(drawing);
+        });
+        canvas.addEventListener("pointermove", function (e) {
+          if (!drawing) return;
+          drawing.points.push(getPos(e));
+          redrawCanvas();
+        });
+        async function endStroke() {
+          if (!drawing) return;
+          const finished = drawing;
+          drawing = null;
+          if (finished.points.length < 2) return;
+          const list = await loadCanvasStrokes();
+          list.push(finished);
+          const trimmed = list.slice(-260);
+          lastCanvasCount = trimmed.length;
+          await storeSet("buchoa:strokes", JSON.stringify(trimmed), true);
+          setCanvasStatus("đã lưu nét vẽ");
+        }
+        canvas.addEventListener("pointerup", endStroke);
+        canvas.addEventListener("pointerleave", endStroke);
+        document.querySelectorAll(".swatch").forEach(function (s) {
+          s.addEventListener("click", function () {
+            document.querySelectorAll(".swatch").forEach(function (x) {
+              x.classList.remove("active");
+            });
+            s.classList.add("active");
+            currentColor = s.dataset.color;
+          });
+        });
+        document
+          .getElementById("canvas-clear")
+          .addEventListener("click", async function () {
+            if (!confirm("Xoá hết nét vẽ của cả hai người luôn nha?")) return;
+            localStrokes = [];
+            redrawCanvas();
+            lastCanvasCount = 0;
+            await storeSet("buchoa:strokes", JSON.stringify([]), true);
+          });
+        async function loadCanvasStrokes() {
+          const raw = await storeGet("buchoa:strokes", true);
+          if (!raw) return [];
+          try {
+            return JSON.parse(raw);
+          } catch (e) {
+            return [];
+          }
+        }
+        function setCanvasStatus(t) {
+          const el = document.getElementById("canvas-status");
+          el.textContent = t;
+          setTimeout(function () {
+            if (el.textContent === t) el.textContent = "";
+          }, 2200);
+        }
+        async function pollCanvas() {
+          const list = await loadCanvasStrokes();
+          if (list.length !== lastCanvasCount) {
+            lastCanvasCount = list.length;
+            localStrokes = list.slice();
+            if (drawing) localStrokes.push(drawing);
+            redrawCanvas();
+          }
+        }
+        window.addEventListener("resize", resizeCanvas);
+
+        /* ================= NỐI THƠ ================= */
+        let lastPoemCount = 0;
+        async function loadPoem() {
+          const raw = await storeGet("noitho:lines", true);
+          let list = [];
+          if (raw) {
+            try {
+              list = JSON.parse(raw);
+            } catch (e) {}
+          }
+          if (!list.length) {
+            list = [
+              {
+                author: "Nhi",
+                text: "Nét mực đầu tiên, Tui vẽ lên đây chờ Beo.",
+                created: new Date().toISOString(),
+              },
+            ];
+            await storeSet("noitho:lines", JSON.stringify(list), true);
+          }
+          lastPoemCount = list.length;
+          renderPoem(list);
+          return list;
+        }
+        function renderPoem(list) {
+          const wrap = document.getElementById("poem-scroll");
+          wrap.innerHTML = "";
+          list.forEach(function (line) {
+            const el = document.createElement("div");
+            el.className = "poem-line";
+            el.innerHTML =
+              '<span class="who">' +
+              line.author +
+              "</span>" +
+              escapeHtml(line.text);
+            wrap.appendChild(el);
+          });
+        }
+        async function pollPoem() {
+          const raw = await storeGet("noitho:lines", true);
+          if (!raw) return;
+          let list;
+          try {
+            list = JSON.parse(raw);
+          } catch (e) {
+            return;
+          }
+          if (list.length !== lastPoemCount) {
+            lastPoemCount = list.length;
+            renderPoem(list);
+          }
+        }
+        const poemSubmit = document.getElementById("poem-submit");
+        poemSubmit.addEventListener("click", async function () {
+          if (!ensureWhoami()) return;
+          const input = document.getElementById("poem-line");
+          const text = input.value.trim();
+          if (!text) {
+            input.focus();
+            return;
+          }
+          poemSubmit.disabled = true;
+          const list = await loadPoem();
+          list.push({
+            author: whoami,
+            text: text,
+            created: new Date().toISOString(),
+          });
+          lastPoemCount = list.length;
+          await storeSet("noitho:lines", JSON.stringify(list), true);
+          renderPoem(list);
+          input.value = "";
+          poemSubmit.disabled = false;
+        });
+
+        /* ================= QUÁN TRÀ TRI ÂM ================= */
+        const moodLabel = {
+          vui: "vui 🌸",
+          nho: "nhớ 🌫️",
+          met: "mệt 🍃",
+          binhyen: "bình yên 🍵",
+        };
+        function isToday(iso) {
+          return iso
+            ? new Date(iso).toDateString() === new Date().toDateString()
+            : false;
+        }
+        async function loadMoodState() {
+          const raw = await storeGet("traquan:mood", true);
+          let state = {};
+          if (raw) {
+            try {
+              state = JSON.parse(raw);
+            } catch (e) {}
+          }
+          return state;
+        }
+        async function renderMood() {
+          const partnerEl = document.getElementById("partner-mood");
+          if (!whoami) {
+            partnerEl.textContent =
+              "chọn “bạn là ai” ở đầu trang để xem tâm trạng của người kia nha.";
+            return;
+          }
+          const state = await loadMoodState();
+          const other = otherOf(whoami);
+          const entry = state[other];
+          partnerEl.innerHTML =
+            entry && isToday(entry.at)
+              ? other +
+                " hôm nay đang thấy: <b>" +
+                (moodLabel[entry.mood] || entry.mood) +
+                "</b>"
+              : other + " chưa chọn tâm trạng hôm nay.";
+          const mine = state[whoami];
+          document.querySelectorAll(".mood-btn").forEach(function (b) {
+            b.classList.toggle(
+              "active",
+              !!(mine && isToday(mine.at) && mine.mood === b.dataset.mood),
+            );
+          });
+        }
+        document.querySelectorAll(".mood-btn").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            if (!ensureWhoami()) return;
+            const state = await loadMoodState();
+            state[whoami] = {
+              mood: btn.dataset.mood,
+              at: new Date().toISOString(),
+            };
+            await storeSet("traquan:mood", JSON.stringify(state), true);
+            applyAmbientMood(btn.dataset.mood);
+            renderMood();
+          });
+        });
+        function applyAmbientMood(mood) {
+          document.querySelectorAll(".mood-fx").forEach(function (n) {
+            n.remove();
+          });
+          if (reduceMotion) return;
+          if (mood === "vui") {
+            for (let i = 0; i < 10; i++) {
+              const p = document.createElement("div");
+              p.className = "mood-fx";
+              document.body.appendChild(p);
+              spawnPetal(document.body, {
+                once: true,
+                dur: 6 + Math.random() * 4,
+              });
+              p.remove();
+            }
+          } else if (mood === "nho" || mood === "met") {
+            const mist = document.createElement("div");
+            mist.className = "mood-fx";
+            mist.style.cssText =
+              "position:fixed; inset:0; z-index:37; pointer-events:none; background:radial-gradient(ellipse at 50% 100%, rgba(124,134,131,.28), transparent 70%); opacity:0; transition:opacity 2s;";
+            document.body.appendChild(mist);
+            requestAnimationFrame(function () {
+              mist.style.opacity = "1";
+            });
+            setTimeout(function () {
+              mist.style.opacity = "0";
+              setTimeout(function () {
+                mist.remove();
+              }, 2000);
+            }, 9000);
+          }
+        }
+
+        /* ambient generative audio (Tone.js) — procedurally generated, no audio files */
+        let ambientOn = false,
+          ambientParts = null;
+        const ambientBtn = document.getElementById("ambient-btn");
+        ambientBtn.addEventListener("click", async function () {
+          const noteEl = document.getElementById("ambient-note");
+          if (typeof Tone === "undefined") {
+            noteEl.textContent = "không tải được nhạc nền lúc này";
+            return;
+          }
+          if (!ambientOn) {
+            await Tone.start();
+            if (!ambientParts) ambientParts = buildAmbient();
+            ambientParts.start();
+            ambientOn = true;
+            ambientBtn.textContent = "Tắt nhạc quán trà";
+            noteEl.textContent = "âm thanh tự tạo, nhẹ như tiếng trà rót";
+          } else {
+            ambientParts.stop();
+            ambientOn = false;
+            ambientBtn.textContent = "Bật nhạc quán trà";
+            noteEl.textContent = "";
+          }
+        });
+        function buildAmbient() {
+          const reverb = new Tone.Reverb({
+            decay: 6,
+            wet: 0.55,
+          }).toDestination();
+          const synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: "sine" },
+            envelope: { attack: 1.2, decay: 1, sustain: 0.4, release: 3 },
+          }).connect(reverb);
+          synth.volume.value = -16;
+          const scale = ["C4", "D4", "F4", "G4", "A4", "C5", "D5"];
+          const loop = new Tone.Loop(function (time) {
+            const note = scale[Math.floor(Math.random() * scale.length)];
+            synth.triggerAttackRelease(note, "2n", time, 0.5);
+          }, "3n");
+          return {
+            start: function () {
+              Tone.Transport.bpm.value = 46;
+              loop.start(0);
+              Tone.Transport.start();
+            },
+            stop: function () {
+              loop.stop();
+              Tone.Transport.stop();
+            },
+          };
+        }
+
+        /* ================= init ================= */
+        loadDongTam();
+        loadCapsules();
+        loadTimeline();
+        loadPoem();
+        renderLanterns();
+        resizeCanvas();
+        pollCanvas();
+        renderMood();
+
+        setInterval(loadDongTam, 25000);
+        setInterval(loadCapsules, 30000);
+        setInterval(loadTimeline, 30000);
+        setInterval(pollPoem, 12000);
+        setInterval(renderLanterns, 8000);
+        setInterval(pollCanvas, 6000);
+        setInterval(renderMood, 20000);
+      })();
+    </script>
+  </body>
+</html>
